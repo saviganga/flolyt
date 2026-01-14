@@ -1,0 +1,13 @@
+bin
+tmp
+.idea
+todo.md
+*.env
+
+# MacOS build files
+*.DS_Store
+*/cmd/.DS_Store
+
+
+
+*x
