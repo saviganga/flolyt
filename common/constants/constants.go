@@ -12,3 +12,8 @@ const (
 	SuccessStatus       = "SUCCESS"
 	InternalErrorStatus = "INTERNAL SERVER ERROR"
 )
+
+// airbyte source types
+const (
+	AirByteSourceTypeSalesForce = "salesforce"
+)

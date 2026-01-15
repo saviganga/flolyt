@@ -4,9 +4,11 @@ package errors
 import "errors"
 
 var (
-	ErrAccessTokenExpired = errors.New("access token expired")
-	ErrInvalidJSON = errors.New("invalid JSON")
-	ErrDBLockError = errors.New("database lock or timeout error")
+	ErrUnsupportedFeature   = errors.New("this workflow is not supported at the moment")
+	ErrMissingRequiredField = errors.New("missing required field")
+	ErrAccessTokenExpired   = errors.New("access token expired")
+	ErrInvalidJSON          = errors.New("invalid JSON")
+	ErrDBLockError          = errors.New("database lock or timeout error")
 
 	// ErrInternalServer is a generic error used to indicate an unexpected internal failure.
 	ErrInternalServer = errors.New("internal server error")

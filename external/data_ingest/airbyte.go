@@ -2,8 +2,12 @@ package dataingest
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 
+	"github.com/saviganga/flolyt/common/constants"
+	appErrors "github.com/saviganga/flolyt/common/errors"
 	"github.com/saviganga/flolyt/config"
 	"github.com/saviganga/flolyt/internal/utils/httputil"
 )
@@ -75,4 +79,219 @@ func (a *AirByte) GetAccessToken() (string, error) {
 	}
 
 	return successResp.AccessToken, nil
+}
+
+func (a *AirByte) CreateSource(sourceType, accessToken string, sourceConfig CreateAirByteSourceConfig) (string, error) {
+
+	// set up the url
+	url := fmt.Sprintf("%s/v1/sources", a.baseURL)
+
+	// set up payload (depends on sourceType)
+	var payload map[string]any
+	var err error
+	switch sourceType {
+	case constants.AirByteSourceTypeSalesForce:
+		payload, err = createSalesForcePayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	default:
+		return "", appErrors.ErrUnsupportedFeature
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal token request payload: %w", err)
+	}
+
+	// set up headers
+	auth := fmt.Sprintf("Bearer %s", accessToken)
+	headers := map[string]string{
+		"accept":        "application/json",
+		"content-type":  "application/json",
+		"authorization": auth,
+	}
+
+	// set up response model
+	var successResp struct {
+		SourceID string `json:"sourceId"`
+	}
+
+	var errorResp struct {
+		Message  string `json:"message"`
+		Embedded struct {
+			Errors []AirbyteError `json:"errors"`
+		} `json:"_embedded"`
+	}
+
+	apiResp := &httputil.RestAPIResponse{
+		DecodeResponseBodyInto:      &successResp,
+		DecodeErrorResponseBodyInto: &errorResp,
+	}
+
+	if successResp.SourceID == "" {
+		return "", errors.New("sourceID not returned")
+	}
+
+	// call httputil
+	err = httputil.SendPostRequest(url, body, headers, apiResp)
+	if err != nil {
+		return "", err
+	}
+
+	return successResp.SourceID, nil
+}
+
+func (a *AirByte) CreateConnection(destinationID, accessToken string, connectionConfig CreatAirbyteConnectionConfig) (string, error) {
+	// set up url
+	url := fmt.Sprintf("%s/v1/connections", a.baseURL)
+
+	// setup payload
+	payload := map[string]any{
+		"name":          connectionConfig.Name,
+		"sourceId":      connectionConfig.SourceID,
+		"destinationId": destinationID,
+
+		"namespaceDefinition": "custom_format",
+		"namespaceFormat":     "public",
+		"prefix":              "sf_",
+
+		"configurations": map[string]any{
+			"streams": []any{
+				map[string]any{
+					"name":        "User",
+					"syncMode":    "incremental_append",
+					"cursorField": []string{"SystemModstamp"},
+					"primaryKey":  [][]string{{"user_id", "company_id"}},
+				},
+			},
+		},
+
+		"schedule": map[string]any{
+			"scheduleType": "manual",
+		},
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal token request payload: %w", err)
+	}
+
+	// setup headers
+	auth := fmt.Sprintf("Bearer %s", accessToken)
+	headers := map[string]string{
+		"accept":        "application/json",
+		"content-type":  "application/json",
+		"authorization": auth,
+	}
+
+	// response model
+	var successResp struct {
+		ConnectionID string `json:"connectionId"`
+	}
+
+	var errorResp struct {
+		Message  string `json:"message"`
+		Embedded struct {
+			Errors []AirbyteError `json:"errors"`
+		} `json:"_embedded"`
+	}
+
+	apiResp := &httputil.RestAPIResponse{
+		DecodeResponseBodyInto:      &successResp,
+		DecodeErrorResponseBodyInto: &errorResp,
+	}
+
+	if successResp.ConnectionID == "" {
+		return "", errors.New("connectionID not returned")
+	}
+
+	// call httputil
+	err = httputil.SendPostRequest(url, body, headers, apiResp)
+	if err != nil {
+		return "", err
+	}
+
+	return successResp.ConnectionID, nil
+
+}
+
+func (a *AirByte) TriggerSync(connectionID, accessToken string) error {
+
+	// set up url
+	url := fmt.Sprintf("%s/v1/jobs", a.baseURL)
+
+	// payload
+	payload := map[string]any{
+		"connectionId": connectionID,
+		"jobType":      "sync",
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("failed to marshal token request payload: %w", err)
+	}
+
+	// setup headers
+	auth := fmt.Sprintf("Bearer %s", accessToken)
+	headers := map[string]string{
+		"accept":        "application/json",
+		"content-type":  "application/json",
+		"authorization": auth,
+	}
+
+	// response model
+	var successResp struct {
+		JobID   string `json:"jobId"`
+		Status  string `json:"status"`
+		JobType string `json:"jobType"`
+	}
+
+	var errorResp struct {
+		Message  string `json:"message"`
+		Embedded struct {
+			Errors []AirbyteError `json:"errors"`
+		} `json:"_embedded"`
+	}
+
+	apiResp := &httputil.RestAPIResponse{
+		DecodeResponseBodyInto:      &successResp,
+		DecodeErrorResponseBodyInto: &errorResp,
+	}
+
+	if strings.ToLower(successResp.Status) != "running" {
+		return errors.New("job run failed")
+	}
+
+	// call httputil
+	err = httputil.SendPostRequest(url, body, headers, apiResp)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func createSalesForcePayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.RefreshToken == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":    constants.AirByteSourceTypeSalesForce,
+		"name":          sourceConfig.Name,
+		"auth_type":     "Client",
+		"client_id":     sourceConfig.ClientID,
+		"clientSecret":  sourceConfig.ClientSecret,
+		"refresh_token": sourceConfig.RefreshToken,
+	}
+	if sourceConfig.StartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	return payload, nil
+
 }
