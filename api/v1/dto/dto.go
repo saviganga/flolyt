@@ -2,9 +2,20 @@ package dto
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/go-playground/validator/v10"
 )
+
+type CreateOrganisationSourcePayload struct {
+	OrganisationID string     `json:"organisation_id" validate:"required"`
+	SourceType     string     `json:"source_type" validate:"required"`
+	Name           string     `json:"name" validate:"required"`
+	ClientID       string     `json:"client_id"`
+	ClientSecret   string     `json:"client_secret"`
+	RefreshToken   string     `json:"refresh_token"`
+	StartDate      *time.Time `json:"start_date"`
+}
 
 func ValidationErrorToText(err error) string {
 	if err == nil {

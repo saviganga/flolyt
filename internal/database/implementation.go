@@ -16,6 +16,7 @@ type GormRepository struct {
 func NewGormRepository(db *gorm.DB) Repository {
 	return &GormRepository{db: db}
 }
+
 func (d *GormRepository) FetchAirByteAccessToken() (tables.MTDocAirbyteAccessToken, error) {
 	var accessToken tables.MTDocAirbyteAccessToken
 
@@ -76,3 +77,30 @@ func (d *GormRepository) UpdateAirByteAccessToken(
 	return accessToken, nil
 }
 
+func (d *GormRepository) FetchOrganisationSourceBySourceType(organisationID, sourceType string) (tables.MTDocAirByteOrganisationSources, error) {
+	var orgSource tables.MTDocAirByteOrganisationSources
+
+	err := d.db.Table("mt_doc_airbyte_organisation_sources").Where("organisation_id = ? AND source_type = ? AND deleted_at IS NULL", organisationID, sourceType).First(&orgSource).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return orgSource, appErrors.ErrRecordNotFound
+		}
+		return orgSource, appErrors.ErrInternalServer
+	}
+
+	return orgSource, nil
+}
+
+func (d *GormRepository) CreateOrganisationSource(source tables.MTDocAirByteOrganisationSources) (tables.MTDocAirByteOrganisationSources, error) {
+
+	err := d.db.Table("mt_doc_airbyte_organisation_sources").Create(&source).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return tables.MTDocAirByteOrganisationSources{}, appErrors.ErrRecordAlreadyExists
+		}
+		return tables.MTDocAirByteOrganisationSources{}, appErrors.ErrInternalServer
+	}
+
+	return source, nil
+
+}

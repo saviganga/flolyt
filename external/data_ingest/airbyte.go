@@ -129,14 +129,18 @@ func (a *AirByte) CreateSource(sourceType, accessToken string, sourceConfig Crea
 		DecodeErrorResponseBodyInto: &errorResp,
 	}
 
-	if successResp.SourceID == "" {
-		return "", errors.New("sourceID not returned")
-	}
-
 	// call httputil
 	err = httputil.SendPostRequest(url, body, headers, apiResp)
 	if err != nil {
 		return "", err
+	}
+
+	if errorResp.Message != "" {
+		return "", fmt.Errorf("external service failed to create source: %s", errorResp.Message)
+	}
+
+	if successResp.SourceID == "" {
+		return "", errors.New("sourceID not returned")
 	}
 
 	return successResp.SourceID, nil
@@ -202,14 +206,18 @@ func (a *AirByte) CreateConnection(destinationID, accessToken string, connection
 		DecodeErrorResponseBodyInto: &errorResp,
 	}
 
-	if successResp.ConnectionID == "" {
-		return "", errors.New("connectionID not returned")
-	}
-
 	// call httputil
 	err = httputil.SendPostRequest(url, body, headers, apiResp)
 	if err != nil {
 		return "", err
+	}
+
+	if errorResp.Message != "" {
+		return "", fmt.Errorf("external service failed to create connection: %s", errorResp.Message)
+	}
+
+	if successResp.ConnectionID == "" {
+		return "", errors.New("connectionID not returned")
 	}
 
 	return successResp.ConnectionID, nil
@@ -258,14 +266,18 @@ func (a *AirByte) TriggerSync(connectionID, accessToken string) error {
 		DecodeErrorResponseBodyInto: &errorResp,
 	}
 
-	if strings.ToLower(successResp.Status) != "running" {
-		return errors.New("job run failed")
-	}
-
 	// call httputil
 	err = httputil.SendPostRequest(url, body, headers, apiResp)
 	if err != nil {
 		return err
+	}
+
+	if errorResp.Message != "" {
+		return fmt.Errorf("external service failed to run job: %s", errorResp.Message)
+	}
+
+	if strings.ToLower(successResp.Status) != "running" {
+		return errors.New("job run failed")
 	}
 
 	return nil

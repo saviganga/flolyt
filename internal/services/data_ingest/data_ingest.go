@@ -3,8 +3,10 @@ package dataingest
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/saviganga/flolyt/api/v1/dto"
 	appErrors "github.com/saviganga/flolyt/common/errors"
 	dataIngestProvider "github.com/saviganga/flolyt/external/data_ingest"
 	"github.com/saviganga/flolyt/internal/database"
@@ -33,15 +35,15 @@ func (d *DataIngestService) FetchAccessToken() (accessToken tables.MTDocAirbyteA
 		if errors.Is(err, appErrors.ErrInternalServer) {
 			return accessToken, &appErrors.PublicError{
 				Message: "server error",
-				Err: appErrors.ErrRecordNotFound,
-				Code: 500,
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
 			}
 		}
 		if errors.Is(err, appErrors.ErrRecordNotFound) {
 			return accessToken, &appErrors.PublicError{
 				Message: "record not found",
-				Err: appErrors.ErrRecordNotFound,
-				Code: 400,
+				Err:     appErrors.ErrRecordNotFound,
+				Code:    400,
 			}
 		}
 		return accessToken, appErrors.ErrGeneric
@@ -90,5 +92,53 @@ func (d *DataIngestService) CreateAccessToken() (accessToken tables.MTDocAirbyte
 	}
 
 	return accessToken, err
+
+}
+
+func (d *DataIngestService) CreateOrganisationSource(payload dto.CreateOrganisationSourcePayload) (sourceID string, err error) {
+
+	var pubErr *appErrors.PublicError
+	sourceConfig := dataIngestProvider.CreateAirByteSourceConfig{
+		Name:         payload.Name,
+		ClientID:     payload.ClientID,
+		ClientSecret: payload.ClientSecret,
+		RefreshToken: payload.RefreshToken,
+		StartDate:    payload.StartDate,
+	}
+
+	accessToken, err := d.FetchAccessToken()
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to fetch airbyte access token: %w", err), logger.ComponentAirByteService, "")
+		if errors.As(err, &pubErr) {
+			return "", pubErr
+		}
+		return "", &appErrors.PublicError{
+			Message: "failed",
+			Err:     appErrors.ErrInternalServer,
+			Code:    500,
+		}
+
+	}
+
+	sourceID, err = d.dataIngestProvider.CreateSource(strings.ToLower(payload.SourceType), accessToken.AccessToken, sourceConfig)
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to create organisation source: %w", err), logger.ComponentAirByteService, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return "", &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		return "", &appErrors.PublicError{
+			Message: "failed to create source",
+			Err:     appErrors.ErrGenericErr,
+			Code:    400,
+		}
+
+	}
+
+	return sourceID, err
 
 }
