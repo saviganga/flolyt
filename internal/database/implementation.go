@@ -116,3 +116,32 @@ func (d *GormRepository) CreateDestination(destination tables.MTDocAirByteDestin
 
 	return destination, nil
 }
+
+func (d *GormRepository) FetchDestinationByName(destinationName string) (tables.MTDocAirByteDestinations, error) {
+
+	var destination tables.MTDocAirByteDestinations
+
+	err := d.db.Table("mt_doc_airbyte_destinations").Where("name = ? AND deleted_at IS NULL", destinationName).First(&destination).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return destination, appErrors.ErrRecordNotFound
+		}
+		return destination, appErrors.ErrInternalServer
+	}
+
+	return destination, nil
+
+}
+
+func (d *GormRepository) CreateOrganisationConnection(connection tables.MTDocAirByteOrganisationConnections) (tables.MTDocAirByteOrganisationConnections, error) {
+
+	err := d.db.Table("mt_doc_airbyte_destinations").Create(&connection).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return tables.MTDocAirByteOrganisationConnections{}, appErrors.ErrRecordAlreadyExists
+		}
+		return tables.MTDocAirByteOrganisationConnections{}, appErrors.ErrInternalServer
+	}
+
+	return connection, nil
+}

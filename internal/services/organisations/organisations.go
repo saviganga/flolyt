@@ -45,15 +45,15 @@ func (o *OrganisationService) CreateOrganisationSource(payload dto.CreateOrganis
 	sourceID, err := o.dataIngestService.CreateOrganisationSource(payload)
 	if err != nil {
 		o.log.Error(fmt.Errorf("failed to create organisation source: %w", err), logger.ComponentAirByteService, "")
-		return  tables.MTDocAirByteOrganisationSources{}, err
+		return tables.MTDocAirByteOrganisationSources{}, err
 	}
 
 	// add created source details to te db
 	source := tables.MTDocAirByteOrganisationSources{
 		OrganisationID: payload.OrganisationID,
-		SourceType: payload.SourceType,
-		SourceID: sourceID,
-		Name: payload.Name,
+		SourceType:     payload.SourceType,
+		SourceID:       sourceID,
+		Name:           payload.Name,
 	}
 
 	source, err = o.repo.CreateOrganisationSource(source)
@@ -68,5 +68,80 @@ func (o *OrganisationService) CreateOrganisationSource(payload dto.CreateOrganis
 
 	return source, nil
 
+}
+
+func (o *OrganisationService) CreateOrganisationConnection(payload dto.CreateOrganisationConnectionPayload) (tables.MTDocAirByteOrganisationConnections, error) {
+
+	// check if the org alreadyb set the source up
+	source, err := o.repo.FetchOrganisationSourceBySourceType(payload.OrganisationID, payload.SourceType)
+	if err != nil {
+		o.log.Error(fmt.Errorf("failed to validate organisation source: %w", err), logger.ComponentDatabase, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return tables.MTDocAirByteOrganisationConnections{}, &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		if errors.Is(err, appErrors.ErrRecordNotFound) {
+			return tables.MTDocAirByteOrganisationConnections{}, &appErrors.PublicError{
+				Message: "source not found",
+				Err:     appErrors.ErrRecordNotFound,
+				Code:    400,
+			}
+		}
+
+	}
+
+	// Get destination
+	destination, err := o.repo.FetchDestinationByName("dest-db")
+	if err != nil {
+		o.log.Error(fmt.Errorf("failed to create organisation source: %w", err), logger.ComponentDatabase, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return tables.MTDocAirByteOrganisationConnections{}, &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		if errors.Is(err, appErrors.ErrRecordNotFound) {
+			return tables.MTDocAirByteOrganisationConnections{}, &appErrors.PublicError{
+				Message: "record not found",
+				Err:     appErrors.ErrRecordNotFound,
+				Code:    400,
+			}
+		}
+
+	}
+
+	// call airbyte provider to create source
+	connectionID, err := o.dataIngestService.CreateOrganisationConnection(payload, source.SourceID, destination.DestinationID)
+	if err != nil {
+		o.log.Error(fmt.Errorf("failed to create organisation connection: %w", err), logger.ComponentAirByteService, "")
+		return tables.MTDocAirByteOrganisationConnections{}, err
+	}
+
+	// add created source details to te db
+	connection := tables.MTDocAirByteOrganisationConnections{
+		OrganisationID: payload.OrganisationID,
+		ConnectionID:   connectionID,
+		SourceID:       source.ID,
+		DestinationID:  destination.ID,
+		Name:           payload.Name,
+	}
+
+	connection, err = o.repo.CreateOrganisationConnection(connection)
+	if err != nil {
+		o.log.Error(fmt.Errorf("failed to create organisation connection: %w", err), logger.ComponentDatabase, "")
+		return tables.MTDocAirByteOrganisationConnections{}, &appErrors.PublicError{
+			Message: "server error",
+			Err:     appErrors.ErrInternalServer,
+			Code:    500,
+		}
+	}
+
+	return connection, nil
 
 }

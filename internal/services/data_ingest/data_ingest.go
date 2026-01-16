@@ -224,3 +224,48 @@ func (d *DataIngestService) CreateDestination(cfg *config.Config) (destination t
 	return destination, nil
 
 }
+
+func (d *DataIngestService) CreateOrganisationConnection(payload dto.CreateOrganisationConnectionPayload, sourceID, destinationID string) (connectionID string, err error) {
+
+	var pubErr *appErrors.PublicError
+	connectionConfig := dataIngestProvider.CreatAirbyteConnectionConfig{
+		Name:     payload.Name,
+		SourceID: sourceID,
+	}
+
+	accessToken, err := d.FetchAccessToken()
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to fetch airbyte access token: %w", err), logger.ComponentAirByteService, "")
+		if errors.As(err, &pubErr) {
+			return "", pubErr
+		}
+		return "", &appErrors.PublicError{
+			Message: "failed",
+			Err:     appErrors.ErrInternalServer,
+			Code:    500,
+		}
+
+	}
+
+	sourceID, err = d.dataIngestProvider.CreateConnection(destinationID, accessToken.AccessToken, connectionConfig)
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to create organisation connection: %w", err), logger.ComponentAirByteService, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return "", &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		return "", &appErrors.PublicError{
+			Message: "failed to create source",
+			Err:     appErrors.ErrGenericErr,
+			Code:    400,
+		}
+
+	}
+
+	return connectionID, err
+
+}

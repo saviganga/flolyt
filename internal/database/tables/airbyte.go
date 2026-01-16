@@ -51,3 +51,20 @@ func (r *MTDocAirByteDestinations) BeforeCreate(_ *gorm.DB) (err error) {
 	r.ID = uuid.New().String()
 	return nil
 }
+
+type MTDocAirByteOrganisationConnections struct {
+	ID             string         `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
+	OrganisationID string         `gorm:"type:varchar(150);not null;index:idx_org_source_type"`
+	ConnectionID   string         `gorm:"type:varchar(150);not null" json:"connection_id"`
+	DestinationID  string         `gorm:"type:varchar(150);not null" json:"destination_id"`
+	SourceID       string         `gorm:"type:varchar(150);not null" json:"source_id"`
+	Name           string         `gorm:"type:varchar(50);not null" json:"name"`
+	CreatedAt      time.Time      `gorm:"type:timestamptz;default:now()" json:"created_at"`
+	UpdatedAt      time.Time      `gorm:"type:timestamptz;default:now();autoUpdateTime" json:"updated_at"`
+	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`
+}
+
+func (r *MTDocAirByteOrganisationConnections) BeforeCreate(_ *gorm.DB) (err error) {
+	r.ID = uuid.New().String()
+	return nil
+}

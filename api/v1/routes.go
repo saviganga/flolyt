@@ -45,7 +45,7 @@ func addHelloRoutes() http.Handler {
 func addOrganisationRoutes(bundle *services.Bundle) http.Handler {
 	router := chi.NewRouter()
 	router.Post("/create_source", organisationHandler.CreateOrganisationSource(bundle.OrganisationService))
-	// router.Get("/create_connection", organisationHandler.CreateOrganisationDestination(bundle.DataIngestService))
+	router.Post("/create_connection", organisationHandler.CreateOrganisationConnection(bundle.OrganisationService))
 	// router.Get("/sync_data", airByteAppHandler.FetchAirByteAccessToken(bundle.DataIngestService))
 
 	return router

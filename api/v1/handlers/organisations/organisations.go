@@ -41,3 +41,34 @@ func CreateOrganisationSource(organisationService *organisationService.Organisat
 		utils.SendAPIResponse(w, r, http.StatusOK, responsePayload)
 	}
 }
+
+func CreateOrganisationConnection(organisationService *organisationService.OrganisationService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+
+		var payload dto.CreateOrganisationConnectionPayload
+		err := json.NewDecoder(r.Body).Decode(&payload)
+		if err != nil {
+			utils.SendAPIErrorResponse(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		defer func(Body io.ReadCloser) {
+			err = Body.Close()
+		}(r.Body)
+
+		// validate request
+		if err = dto.Validate(payload); err != nil {
+			utils.SendAPIErrorResponse(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		connection, err := organisationService.CreateOrganisationConnection(payload)
+		if err != nil {
+			utils.BuildNewPublicError(w, r, err)
+			return
+		}
+
+		responsePayload := utils.CreateResponsePayload(constants.SuccessStatus, "success", connection)
+		utils.SendAPIResponse(w, r, http.StatusOK, responsePayload)
+	}
+}

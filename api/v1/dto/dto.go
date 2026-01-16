@@ -17,6 +17,12 @@ type CreateOrganisationSourcePayload struct {
 	StartDate      *time.Time `json:"start_date"`
 }
 
+type CreateOrganisationConnectionPayload struct {
+	OrganisationID string `json:"organisation_id" validate:"required"`
+	SourceType     string `json:"source_type" validate:"required"`
+	Name           string `json:"name" validate:"required"`
+}
+
 func ValidationErrorToText(err error) string {
 	if err == nil {
 		return ""
