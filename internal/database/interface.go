@@ -8,4 +8,5 @@ type Repository interface {
 	UpdateAirByteAccessToken(fieldsToUpdate map[string]any) (tables.MTDocAirbyteAccessToken, error)
 	FetchOrganisationSourceBySourceType(organisationID, sourceType string) (tables.MTDocAirByteOrganisationSources, error)
 	CreateOrganisationSource(source tables.MTDocAirByteOrganisationSources) (tables.MTDocAirByteOrganisationSources, error)
+	CreateDestination(destination tables.MTDocAirByteDestinations) (tables.MTDocAirByteDestinations, error)
 }

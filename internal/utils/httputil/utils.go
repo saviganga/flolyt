@@ -78,14 +78,12 @@ func SendPostRequest(url string, body []byte, headers map[string]string, decodeR
 		return appErrors.ErrDestinationServer5xx
 	}
 
-	if resp.StatusCode == http.StatusUnprocessableEntity {
-		return appErrors.ErrDestinationServer5xx
-	}
-
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return fmt.Errorf("failed to read response body: %w: %w", appErrors.ErrProcessingPayload, err)
 	}
+
+	// fmt.Println(string(respBody))
 
 	decodeResponseInto.StatusCode = resp.StatusCode
 	if !containsJSONContent(resp) {

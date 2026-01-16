@@ -146,6 +146,86 @@ func (a *AirByte) CreateSource(sourceType, accessToken string, sourceConfig Crea
 	return successResp.SourceID, nil
 }
 
+func (a *AirByte) CreateDestination(destinationType, accessToken string, destinationConfig CreateAirByteDestinationConfig) (string, error) {
+
+	// set up the url
+	url := fmt.Sprintf("%s/v1/destinations", a.baseURL)
+
+	// set up payload (depends on sourceType)
+	if strings.ToLower(destinationType) != "postgres" {
+		return "", errors.New("invalid dstination type")
+	}
+
+	payload := map[string]any{
+		"name":        destinationConfig.Name,
+		"workspaceId": destinationConfig.WorkspaceID,
+		"configuration": map[string]any{
+			"port":            destinationConfig.Port,
+			"schema":          destinationConfig.Schema,
+			"destinationType": strings.ToLower(destinationType),
+			"host":            destinationConfig.Host,
+			"database":        destinationConfig.Database,
+			"username":        destinationConfig.Username,
+			"password":        destinationConfig.Password,
+			"ssl_mode": map[string]any{
+				"mode": "disable",
+			},
+			"tunnel_method": map[string]any{
+				"tunnel_method": "NO_TUNNEL",
+			},
+		},
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal token request payload: %w", err)
+	}
+
+	// set up headers
+	auth := fmt.Sprintf("Bearer %s", accessToken)
+	headers := map[string]string{
+		"accept":        "application/json",
+		"content-type":  "application/json",
+		"authorization": auth,
+	}
+
+	// set up response model
+	var successResp struct {
+		DestinationID string `json:"destinationId"`
+	}
+
+	var errorResp struct {
+		Message  string `json:"message"`
+		Embedded struct {
+			Errors []AirbyteError `json:"errors"`
+		} `json:"_embedded"`
+	}
+
+	apiResp := &httputil.RestAPIResponse{
+		DecodeResponseBodyInto:      &successResp,
+		DecodeErrorResponseBodyInto: &errorResp,
+	}
+
+	// call httputil
+	err = httputil.SendPostRequest(url, body, headers, apiResp)
+	if err != nil {
+		return "", err
+	}
+
+	fmt.Println(errorResp)
+	fmt.Println(successResp)
+
+	if errorResp.Message != "" {
+		return "", fmt.Errorf("external service failed to create destination: %s", errorResp.Message)
+	}
+
+	if successResp.DestinationID == "" {
+		return "", errors.New("destinationId not returned")
+	}
+
+	return successResp.DestinationID, nil
+}
+
 func (a *AirByte) CreateConnection(destinationID, accessToken string, connectionConfig CreatAirbyteConnectionConfig) (string, error) {
 	// set up url
 	url := fmt.Sprintf("%s/v1/connections", a.baseURL)

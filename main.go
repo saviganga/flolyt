@@ -74,7 +74,7 @@ func run(_ context.Context) error {
 	// --- HTTP Server ---
 	srv := &http.Server{
 		Addr:         net.JoinHostPort("0.0.0.0", port),
-		Handler:      api.NewServer(serviceBundle),
+		Handler:      api.NewServer(serviceBundle, cfg),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,

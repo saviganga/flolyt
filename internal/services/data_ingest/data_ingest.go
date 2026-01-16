@@ -8,6 +8,7 @@ import (
 
 	"github.com/saviganga/flolyt/api/v1/dto"
 	appErrors "github.com/saviganga/flolyt/common/errors"
+	"github.com/saviganga/flolyt/config"
 	dataIngestProvider "github.com/saviganga/flolyt/external/data_ingest"
 	"github.com/saviganga/flolyt/internal/database"
 	"github.com/saviganga/flolyt/internal/database/tables"
@@ -69,6 +70,7 @@ func (d *DataIngestService) FetchAccessToken() (accessToken tables.MTDocAirbyteA
 			d.log.Error(fmt.Errorf("failed to update airbyte access token: %w", err), logger.ComponentDatabase, "")
 			return accessToken, appErrors.ErrGenericErr
 		}
+		return accessToken, nil
 	}
 
 	return accessToken, nil
@@ -140,5 +142,85 @@ func (d *DataIngestService) CreateOrganisationSource(payload dto.CreateOrganisat
 	}
 
 	return sourceID, err
+
+}
+
+func (d *DataIngestService) CreateDestination(cfg *config.Config) (destination tables.MTDocAirByteDestinations, err error) {
+
+	var pubErr *appErrors.PublicError
+	// form destination object
+	destinationConfig := dataIngestProvider.CreateAirByteDestinationConfig{
+		Name:        "dest-db",
+		WorkspaceID: cfg.AirByteWorkspaceID,
+		Host:        cfg.DBHost,
+		Port:        5432,
+		Database:    cfg.DBName,
+		Schema:      "public",
+		Username:    cfg.DBUser,
+		Password:    cfg.DBPassword,
+	}
+
+	// get access token
+	accessToken, err := d.FetchAccessToken()
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to fetch airbyte access token: %w", err), logger.ComponentAirByteService, "")
+		if errors.As(err, &pubErr) {
+			return destination, pubErr
+		}
+		return destination, &appErrors.PublicError{
+			Message: "failed",
+			Err:     appErrors.ErrInternalServer,
+			Code:    500,
+		}
+
+	}
+
+	// make call to external service
+	destinationID, err := d.dataIngestProvider.CreateDestination("postgres", accessToken.AccessToken, destinationConfig)
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to create destination: %w", err), logger.ComponentAirByteService, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return destination, &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		return destination, &appErrors.PublicError{
+			Message: "failed to create source",
+			Err:     appErrors.ErrGenericErr,
+			Code:    400,
+		}
+
+	}
+
+	// save in db
+	destinationObj := tables.MTDocAirByteDestinations{
+		DestinationType: "postgres",
+		DestinationID:   destinationID,
+		Name:            destinationConfig.Name,
+	}
+	destination, err = d.repo.CreateDestination(destinationObj)
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to create destination: %w", err), logger.ComponentDatabase, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return destination, &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		return destination, &appErrors.PublicError{
+			Message: "failed to create destination",
+			Err:     appErrors.ErrGenericErr,
+			Code:    400,
+		}
+
+	}
+
+	// return
+	return destination, nil
 
 }

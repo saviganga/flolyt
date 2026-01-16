@@ -104,3 +104,15 @@ func (d *GormRepository) CreateOrganisationSource(source tables.MTDocAirByteOrga
 	return source, nil
 
 }
+
+func (d *GormRepository) CreateDestination(destination tables.MTDocAirByteDestinations) (tables.MTDocAirByteDestinations, error) {
+	err := d.db.Table("mt_doc_airbyte_destinations").Create(&destination).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return tables.MTDocAirByteDestinations{}, appErrors.ErrRecordAlreadyExists
+		}
+		return tables.MTDocAirByteDestinations{}, appErrors.ErrInternalServer
+	}
+
+	return destination, nil
+}
