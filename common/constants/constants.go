@@ -15,10 +15,12 @@ const (
 
 // airbyte source types
 const (
-	AirByteSourceTypeSalesForce = "salesforce"
-	AirByteSourceTypeHubSpot    = "hubspot"
-	AirByteSourceTypePipeDrive  = "pipedrive"
-	AirByteSourceTypeZoroCRM    = "zoho-crm"
+	AirByteSourceTypeSalesForce  = "salesforce"
+	AirByteSourceTypeHubSpot     = "hubspot"
+	AirByteSourceTypePipeDrive   = "pipedrive"
+	AirByteSourceTypeZoroCRM     = "zoho-crm"
+	AirByteSourceTypeMailGun     = "mailgun"
+	AirByteSourceTypePostmarkApp = "postmarkapp"
 
 	AirByteHubSpotPrivateAppAuth = "Private App Credentials"
 	AirByteHubSpotOAuth          = "OAuth Credentials"

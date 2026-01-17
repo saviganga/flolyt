@@ -23,6 +23,10 @@ type CreateOrganisationSourcePayload struct {
 	Environment          string     `json:"environment"`
 	StartDateTime        *time.Time `json:"start_datetime"`
 	Edition              string     `json:"edition"`
+	PrivateKey           string     `json:"private_key"`
+	DomainRegion         string     `json:"domain_region"`
+	AccountToken         string     `json:"account_token"`
+	ServerToken          string     `json:"server_token"`
 }
 
 type CreateOrganisationConnectionPayload struct {

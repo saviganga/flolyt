@@ -111,6 +111,16 @@ func (a *AirByte) CreateSource(sourceType, accessToken string, sourceConfig Crea
 		if err != nil {
 			return "", err
 		}
+	case constants.AirByteSourceTypeMailGun:
+		payload, err = createMailgunPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypePostmarkApp:
+		payload, err = createPostmarkPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
 	default:
 		return "", appErrors.ErrUnsupportedFeature
 	}
@@ -487,6 +497,46 @@ func createZohoCRMPayload(sourceConfig CreateAirByteSourceConfig) (map[string]an
 	if sourceConfig.StartDateTime != nil {
 		configMap := payload["configuration"].(map[string]any)
 		configMap["start_datetime"] = sourceConfig.StartDate
+	}
+
+	return payload, nil
+
+}
+
+func createMailgunPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.PrivateKey == "" || sourceConfig.DomainRegion == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":    constants.AirByteSourceTypeSalesForce,
+		"private_key":   sourceConfig.PrivateKey,
+		"domain_region": sourceConfig.DomainRegion,
+	}
+	if sourceConfig.StartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	return payload, nil
+
+}
+
+func createPostmarkPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.ServerToken == "" || sourceConfig.AccountToken == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":               constants.AirByteSourceTypeSalesForce,
+		"X-Postmark-Server-Token":  sourceConfig.ServerToken,
+		"X-Postmark-Account-Token": sourceConfig.AccountToken,
 	}
 
 	return payload, nil

@@ -114,6 +114,10 @@ func (d *DataIngestService) CreateOrganisationSource(payload dto.CreateOrganisat
 		Environment:          payload.Environment,
 		StartDateTime:        payload.StartDateTime,
 		Edition:              payload.Edition,
+		PrivateKey:           payload.PrivateKey,
+		DomainRegion:         payload.DomainRegion,
+		AccountToken:         payload.AccountToken,
+		ServerToken:          payload.ServerToken,
 	}
 
 	accessToken, err := d.FetchAccessToken()
