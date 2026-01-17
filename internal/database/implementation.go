@@ -145,3 +145,16 @@ func (d *GormRepository) CreateOrganisationConnection(connection tables.MTDocAir
 
 	return connection, nil
 }
+
+func (d *GormRepository) FetchConnectionByID(organisationID, connectionID string) (tables.MTDocAirByteOrganisationConnections, error) {
+	var connection tables.MTDocAirByteOrganisationConnections
+	err := d.db.Table("mt_doc_airbyte_organisation_connections").Where("organisation_id = ? AND id = ? AND deleted_at IS NULL", organisationID, connectionID).First(&connection).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return connection, appErrors.ErrRecordNotFound
+		}
+		return connection, appErrors.ErrInternalServer
+	}
+
+	return connection, nil
+}

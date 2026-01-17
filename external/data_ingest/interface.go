@@ -9,11 +9,19 @@ type AirbyteError struct {
 }
 
 type CreateAirByteSourceConfig struct {
-	Name         string     `json:"name"`
-	ClientID     string     `json:"client_id"`
-	ClientSecret string     `json:"client_secret"`
-	RefreshToken string     `json:"refresh_token"`
-	StartDate    *time.Time `json:"start_date"`
+	Name                 string     `json:"name"`
+	ClientID             string     `json:"client_id"`
+	ClientSecret         string     `json:"client_secret"`
+	RefreshToken         string     `json:"refresh_token"`
+	CredentialsTitle     string     `json:"credentials_title"`
+	AccessToken          string     `json:"access_token"`
+	StartDate            *time.Time `json:"start_date"`
+	APIToken             string     `json:"api_token"`
+	ReplicationStartDate string     `json:"replication_start_date"`
+	DCRegion             string     `json:"dc_region"`
+	Environment          string     `json:"environment"`
+	StartDateTime        *time.Time `json:"start_datetime"`
+	Edition              string     `json:"edition"`
 }
 
 type CreateAirByteDestinationConfig struct {

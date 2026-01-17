@@ -89,9 +89,25 @@ func (a *AirByte) CreateSource(sourceType, accessToken string, sourceConfig Crea
 	// set up payload (depends on sourceType)
 	var payload map[string]any
 	var err error
+
 	switch sourceType {
 	case constants.AirByteSourceTypeSalesForce:
 		payload, err = createSalesForcePayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeHubSpot:
+		payload, err = createHubSpotPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypePipeDrive:
+		payload, err = createPipeDrivePayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeZoroCRM:
+		payload, err = createZohoCRMPayload(sourceConfig)
 		if err != nil {
 			return "", err
 		}
@@ -212,8 +228,8 @@ func (a *AirByte) CreateDestination(destinationType, accessToken string, destina
 		return "", err
 	}
 
-	fmt.Println(errorResp)
-	fmt.Println(successResp)
+	// fmt.Println(errorResp)
+	// fmt.Println(successResp)
 
 	if errorResp.Message != "" {
 		return "", fmt.Errorf("external service failed to create destination: %s", errorResp.Message)
@@ -382,6 +398,95 @@ func createSalesForcePayload(sourceConfig CreateAirByteSourceConfig) (map[string
 	if sourceConfig.StartDate != nil {
 		configMap := payload["configuration"].(map[string]any)
 		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	return payload, nil
+
+}
+
+func createHubSpotPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	if sourceConfig.CredentialsTitle == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	switch sourceConfig.CredentialsTitle {
+	case constants.AirByteHubSpotOAuth:
+		if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.RefreshToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeHubSpot,
+			"credentials": map[string]any{
+				"credentials_title": sourceConfig.CredentialsTitle,
+				"client_id":         sourceConfig.ClientID,
+				"client_secret":     sourceConfig.ClientSecret,
+				"refresh_token":     sourceConfig.RefreshToken,
+			},
+		}
+	case constants.AirByteHubSpotPrivateAppAuth:
+		if sourceConfig.AccessToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeHubSpot,
+			"credentials": map[string]any{
+				"credentials_title": sourceConfig.CredentialsTitle,
+				"access_token":      sourceConfig.AccessToken,
+			},
+		}
+	default:
+		return payload, appErrors.ErrUnsupportedFeature
+	}
+
+	if sourceConfig.StartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	return payload, nil
+
+}
+
+func createPipeDrivePayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.APIToken == "" || sourceConfig.ReplicationStartDate == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":             constants.AirByteSourceTypePipeDrive,
+		"api_token":              sourceConfig.APIToken,
+		"replication_start_date": sourceConfig.ReplicationStartDate,
+	}
+
+	return payload, nil
+
+}
+
+func createZohoCRMPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.RefreshToken == "" || sourceConfig.DCRegion == "" || sourceConfig.Environment == "" || sourceConfig.Edition == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":    constants.AirByteSourceTypeSalesForce,
+		"dc_region":     sourceConfig.DCRegion,
+		"environment":   sourceConfig.Environment,
+		"edition":       sourceConfig.Edition,
+		"client_id":     sourceConfig.ClientID,
+		"clientSecret":  sourceConfig.ClientSecret,
+		"refresh_token": sourceConfig.RefreshToken,
+	}
+	if sourceConfig.StartDateTime != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_datetime"] = sourceConfig.StartDate
 	}
 
 	return payload, nil

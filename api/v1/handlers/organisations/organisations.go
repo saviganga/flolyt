@@ -72,3 +72,34 @@ func CreateOrganisationConnection(organisationService *organisationService.Organ
 		utils.SendAPIResponse(w, r, http.StatusOK, responsePayload)
 	}
 }
+
+func SyncData(organisationService *organisationService.OrganisationService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+
+		var payload dto.TriggerConnectionSyncPayload
+		err := json.NewDecoder(r.Body).Decode(&payload)
+		if err != nil {
+			utils.SendAPIErrorResponse(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		defer func(Body io.ReadCloser) {
+			err = Body.Close()
+		}(r.Body)
+
+		// validate request
+		if err = dto.Validate(payload); err != nil {
+			utils.SendAPIErrorResponse(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		err = organisationService.CreateConnectionSync(payload)
+		if err != nil {
+			utils.BuildNewPublicError(w, r, err)
+			return
+		}
+
+		responsePayload := utils.CreateResponsePayload(constants.SuccessStatus, "success", nil)
+		utils.SendAPIResponse(w, r, http.StatusOK, responsePayload)
+	}
+}

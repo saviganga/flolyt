@@ -6,14 +6,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-type EmailSender struct {
-	Host     string
-	Port     string
-	Username string
-	Password string
-	From     string
-}
-
 type Config struct {
 	AirByteBaseURL            string
 	AirByteClientSecret       string

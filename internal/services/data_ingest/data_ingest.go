@@ -101,11 +101,19 @@ func (d *DataIngestService) CreateOrganisationSource(payload dto.CreateOrganisat
 
 	var pubErr *appErrors.PublicError
 	sourceConfig := dataIngestProvider.CreateAirByteSourceConfig{
-		Name:         payload.Name,
-		ClientID:     payload.ClientID,
-		ClientSecret: payload.ClientSecret,
-		RefreshToken: payload.RefreshToken,
-		StartDate:    payload.StartDate,
+		Name:                 payload.Name,
+		ClientID:             payload.ClientID,
+		ClientSecret:         payload.ClientSecret,
+		RefreshToken:         payload.RefreshToken,
+		StartDate:            payload.StartDate,
+		CredentialsTitle:     payload.CredentialsTitle,
+		AccessToken:          payload.AccessToken,
+		APIToken:             payload.APIToken,
+		ReplicationStartDate: payload.ReplicationStartDate,
+		DCRegion:             payload.DCRegion,
+		Environment:          payload.Environment,
+		StartDateTime:        payload.StartDateTime,
+		Edition:              payload.Edition,
 	}
 
 	accessToken, err := d.FetchAccessToken()
@@ -267,5 +275,46 @@ func (d *DataIngestService) CreateOrganisationConnection(payload dto.CreateOrgan
 	}
 
 	return connectionID, err
+
+}
+
+func (d *DataIngestService) TriggerSync(connectionID string) error {
+
+	var pubErr *appErrors.PublicError
+
+	accessToken, err := d.FetchAccessToken()
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to fetch airbyte access token: %w", err), logger.ComponentAirByteService, "")
+		if errors.As(err, &pubErr) {
+			return pubErr
+		}
+		return &appErrors.PublicError{
+			Message: "failed",
+			Err:     appErrors.ErrInternalServer,
+			Code:    500,
+		}
+
+	}
+
+	err = d.dataIngestProvider.TriggerSync(connectionID, accessToken.AccessToken)
+	if err != nil {
+		d.log.Error(fmt.Errorf("failed to trigger organisation connection: %w", err), logger.ComponentAirByteService, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		return &appErrors.PublicError{
+			Message: "failed to trigger sync",
+			Err:     appErrors.ErrGenericErr,
+			Code:    400,
+		}
+
+	}
+
+	return nil
 
 }

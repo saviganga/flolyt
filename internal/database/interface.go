@@ -11,4 +11,5 @@ type Repository interface {
 	CreateOrganisationSource(source tables.MTDocAirByteOrganisationSources) (tables.MTDocAirByteOrganisationSources, error)
 	CreateDestination(destination tables.MTDocAirByteDestinations) (tables.MTDocAirByteDestinations, error)
 	CreateOrganisationConnection(connection tables.MTDocAirByteOrganisationConnections) (tables.MTDocAirByteOrganisationConnections, error)
+	FetchConnectionByID(organisationID, connectionID string) (tables.MTDocAirByteOrganisationConnections, error)
 }

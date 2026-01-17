@@ -34,11 +34,9 @@ func (o *OrganisationService) CreateOrganisationSource(payload dto.CreateOrganis
 		return tables.MTDocAirByteOrganisationSources{}, appErrors.ErrRecordAlreadyExists
 	}
 
-	if err != nil {
-		if !errors.Is(err, appErrors.ErrRecordNotFound) {
-			o.log.Error(fmt.Errorf("failed to create organisation source: %w", err), logger.ComponentDatabase, "")
-			return tables.MTDocAirByteOrganisationSources{}, appErrors.ErrInternalServer
-		}
+	if !errors.Is(err, appErrors.ErrRecordNotFound) {
+		o.log.Error(fmt.Errorf("failed to create organisation source: %w", err), logger.ComponentDatabase, "")
+		return tables.MTDocAirByteOrganisationSources{}, appErrors.ErrInternalServer
 	}
 
 	// call airbyte provider to create source
@@ -143,5 +141,55 @@ func (o *OrganisationService) CreateOrganisationConnection(payload dto.CreateOrg
 	}
 
 	return connection, nil
+
+}
+
+
+func (o *OrganisationService) CreateConnectionSync(payload dto.TriggerConnectionSyncPayload) error {
+
+	// call airbyte provider to create source
+	connection, err := o.repo.FetchConnectionByID(payload.OrganisationID, payload.ConnectionID)
+	if err != nil {
+		o.log.Error(fmt.Errorf("failed to fetch organisation connection: %w", err), logger.ComponentDatabase, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		if errors.Is(err, appErrors.ErrRecordNotFound) {
+			return &appErrors.PublicError{
+				Message: "connection not found",
+				Err:     appErrors.ErrRecordNotFound,
+				Code:    400,
+			}
+		}
+
+	}
+
+	err = o.dataIngestService.TriggerSync(connection.ConnectionID)
+	if err != nil {
+		o.log.Error(fmt.Errorf("failed to trigger connection: %w", err), logger.ComponentDatabase, "")
+		if errors.Is(err, appErrors.ErrInternalServer) {
+			return &appErrors.PublicError{
+				Message: "server error",
+				Err:     appErrors.ErrInternalServer,
+				Code:    500,
+			}
+		}
+
+		if errors.Is(err, appErrors.ErrRecordNotFound) {
+			return &appErrors.PublicError{
+				Message: "connection not triggered",
+				Err:     appErrors.ErrRecordNotFound,
+				Code:    400,
+			}
+		}
+
+	}
+
+	return nil
 
 }
