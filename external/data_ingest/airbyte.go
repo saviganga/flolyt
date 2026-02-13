@@ -121,9 +121,89 @@ func (a *AirByte) CreateSource(sourceType, accessToken string, sourceConfig Crea
 		if err != nil {
 			return "", err
 		}
+	case constants.AirByteSourceTypeMailChimp:
+		payload, err = createMailchimpPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeMixpanel:
+		payload, err = createMixpanelPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeDockerhub:
+		payload, err = createDockerhubPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeSendgrid:
+		payload, err = createSendgridPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeInstagram:
+		payload, err = createInstagramPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeTwitter:
+		payload, err = createTwitterPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeLinkedin:
+		payload, err = createLinkedinPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeShopify:
+		payload, err = createShopifyPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeGoogleSheets:
+		payload, err = createGoogleSheetsPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeAmplitude:
+		payload, err = createAmplitudePayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeGoogleAnalytics:
+		payload, err = createGoogleAnalyticsPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeSnowflake:
+		payload, err = createSnowflakePayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceTypeBigQuery:
+		payload, err = createBigQueryPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceMySQL:
+		payload, err = createMySQLPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceMogoDB:
+		payload, err = createMongoDBPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
 	default:
 		return "", appErrors.ErrUnsupportedFeature
 	}
+
+	fmt.Printf("payload: %s", payload)
+
+	payload["name"] = sourceConfig.Name
+	payload["workspaceId"] = a.workspaceID
 
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -262,25 +342,27 @@ func (a *AirByte) CreateConnection(destinationID, accessToken string, connection
 		"sourceId":      connectionConfig.SourceID,
 		"destinationId": destinationID,
 
-		"namespaceDefinition": "custom_format",
-		"namespaceFormat":     "public",
-		"prefix":              "sf_",
+		// "namespaceDefinition": "custom_format",
+		// "namespaceFormat":     "public",
+		// "prefix":              "sf_",
 
-		"configurations": map[string]any{
-			"streams": []any{
-				map[string]any{
-					"name":        "User",
-					"syncMode":    "incremental_append",
-					"cursorField": []string{"SystemModstamp"},
-					"primaryKey":  [][]string{{"user_id", "company_id"}},
-				},
-			},
-		},
+		// "configurations": map[string]any{
+		// 	"streams": []any{
+		// 		map[string]any{
+		// 			"name":        "User",
+		// 			"syncMode":    "incremental_append",
+		// 			"cursorField": []string{"SystemModstamp"},
+		// 			"primaryKey":  [][]string{{"user_id", "company_id"}},
+		// 		},
+		// 	},
+		// },
 
-		"schedule": map[string]any{
-			"scheduleType": "manual",
-		},
+		// "schedule": map[string]any{
+		// 	"scheduleType": "manual",
+		// },
 	}
+
+	fmt.Println(payload)
 
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -315,6 +397,8 @@ func (a *AirByte) CreateConnection(destinationID, accessToken string, connection
 	// call httputil
 	err = httputil.SendPostRequest(url, body, headers, apiResp)
 	if err != nil {
+		fmt.Println("errrrrrrrrrr")
+		fmt.Println(err)
 		return "", err
 	}
 
@@ -537,6 +621,669 @@ func createPostmarkPayload(sourceConfig CreateAirByteSourceConfig) (map[string]a
 		"sourceType":               constants.AirByteSourceTypeSalesForce,
 		"X-Postmark-Server-Token":  sourceConfig.ServerToken,
 		"X-Postmark-Account-Token": sourceConfig.AccountToken,
+	}
+
+	return payload, nil
+
+}
+
+func createMailchimpPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	if sourceConfig.AuthType == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	switch sourceConfig.AuthType {
+	case constants.AirByteOAuth:
+		if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.AccessToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeMailChimp,
+			"credentials": map[string]any{
+				"auth_type":     sourceConfig.AuthType,
+				"client_id":     sourceConfig.ClientID,
+				"client_secret": sourceConfig.ClientSecret,
+				"access_token":  sourceConfig.AccessToken,
+			},
+		}
+	case constants.AirByteMailchimpAPIKey:
+		if sourceConfig.APIKey == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeMailChimp,
+			"credentials": map[string]any{
+				"auth_type": sourceConfig.AuthType,
+				"apikey":    sourceConfig.APIKey,
+			},
+		}
+	default:
+		return payload, appErrors.ErrUnsupportedFeature
+	}
+
+	if sourceConfig.StartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	return payload, nil
+
+}
+
+func createMixpanelPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	if sourceConfig.OptionTitle == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	switch sourceConfig.OptionTitle {
+	case constants.AirByteMixpanelProjectSecret:
+		if sourceConfig.APISecret == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeMixpanel,
+			"credentials": map[string]any{
+				"option_title": sourceConfig.OptionTitle,
+				"api_secret":   sourceConfig.APISecret,
+			},
+		}
+	case constants.AirByteMixpanelServiceAccount:
+		if sourceConfig.Username == "" || sourceConfig.PrivateKey == "" || sourceConfig.Secret == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeMixpanel,
+			"credentials": map[string]any{
+				"option_title": sourceConfig.OptionTitle,
+				"username":     sourceConfig.Username,
+				"secret":       sourceConfig.Secret,
+				"projet_id":    sourceConfig.ProjectID,
+			},
+		}
+	}
+
+	return payload, nil
+
+}
+
+func createDockerhubPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.Username == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":      constants.AirByteSourceTypeDockerhub,
+		"docker_username": sourceConfig.Username,
+	}
+
+	return payload, nil
+
+}
+
+func createSendgridPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.APIKey == "" || sourceConfig.StartDate == nil {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType": constants.AirByteSourceTypeSendgrid,
+		"api_key":    sourceConfig.APIKey,
+		"start_date": sourceConfig.StartDate,
+	}
+
+	return payload, nil
+
+}
+
+func createInstagramPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.AccessToken == "" || sourceConfig.StartDate == nil {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":   constants.AirByteSourceTypeInstagram,
+		"access_token": sourceConfig.AccessToken,
+		"start_date":   sourceConfig.StartDate,
+	}
+
+	return payload, nil
+
+}
+
+func createTwitterPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.APIKey == "" || sourceConfig.Query == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType": constants.AirByteSourceTypeInstagram,
+		"api_key":    sourceConfig.APIKey,
+		"query":      sourceConfig.Query,
+	}
+
+	if sourceConfig.StartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	if sourceConfig.EndDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["end_date"] = sourceConfig.EndDate
+	}
+
+	return payload, nil
+
+}
+
+func createLinkedinPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.LinkedinOrganisationID == "" || sourceConfig.AuthMethod == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	switch strings.ToLower(sourceConfig.AuthMethod) {
+	case strings.ToLower(constants.AirByteOAuth):
+		if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.RefreshToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeLinkedin,
+			"org_id":     sourceConfig.LinkedinOrganisationID,
+			"credentials": map[string]any{
+				"auth_method":   "oAuth2.0",
+				"client_id":     sourceConfig.ClientID,
+				"client_secret": sourceConfig.ClientSecret,
+				"refresh_token": sourceConfig.RefreshToken,
+			},
+		}
+	case strings.ToLower(constants.AirByteAccessToken):
+		if sourceConfig.AccessToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeMixpanel,
+			"org_id":     sourceConfig.LinkedinOrganisationID,
+			"credentials": map[string]any{
+				"auth_method":  constants.AirByteAccessToken,
+				"access_token": sourceConfig.AccessToken,
+			},
+		}
+	}
+
+	if sourceConfig.StartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	if sourceConfig.TimeGranularityType != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["time_granularity_type"] = sourceConfig.EndDate
+	}
+
+	return payload, nil
+
+}
+
+func createShopifyPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.Shop == "" || sourceConfig.AuthMethod == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	switch strings.ToLower(sourceConfig.AuthMethod) {
+	case strings.ToLower(constants.AirByteOAuth):
+		if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.AccessToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType":                 constants.AirByteSourceTypeShopify,
+			"shop":                       sourceConfig.Shop,
+			"bulk_window_in_days":        sourceConfig.BulkWindowInDays,
+			"fetch_transactions_user_id": sourceConfig.FetchTeansactionsUserID,
+			"job_product_variants_include_pres_prices": sourceConfig.JobProductVariantsIncludePresPrices,
+			"job_termination_threshold":                sourceConfig.JobTerminationThreshold,
+			"job_checkpoint_interval":                  sourceConfig.JobCheckpointInterval,
+			"credentials": map[string]any{
+				"auth_method":   "oAuth2.0",
+				"client_id":     sourceConfig.ClientID,
+				"client_secret": sourceConfig.ClientSecret,
+				"access_token":  sourceConfig.AccessToken,
+			},
+		}
+	case strings.ToLower(constants.AirByteAccessToken):
+		if sourceConfig.AccessToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType":                 constants.AirByteSourceTypeShopify,
+			"shop":                       sourceConfig.Shop,
+			"bulk_window_in_days":        sourceConfig.BulkWindowInDays,
+			"fetch_transactions_user_id": sourceConfig.FetchTeansactionsUserID,
+			"job_product_variants_include_pres_prices": sourceConfig.JobProductVariantsIncludePresPrices,
+			"job_termination_threshold":                sourceConfig.JobTerminationThreshold,
+			"job_checkpoint_interval":                  sourceConfig.JobCheckpointInterval,
+			"credentials": map[string]any{
+				"auth_method":  constants.AirByteAPIPassword,
+				"api_password": sourceConfig.APIPassword,
+			},
+		}
+	}
+
+	if sourceConfig.StartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	return payload, nil
+
+}
+
+func createGoogleSheetsPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.SpreadsheetID == "" || sourceConfig.AuthMethod == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	switch strings.ToLower(sourceConfig.AuthMethod) {
+	case constants.AirByteClient:
+		if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.RefreshToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType":       constants.AirByteSourceTypeGoogleSheets,
+			"batch_size":       sourceConfig.BatchSize,
+			"spreadsheet_id":   sourceConfig.SpreadsheetID,
+			"names_conversion": sourceConfig.NamesConversion,
+			"credentials": map[string]any{
+				"auth_method":   constants.AirByteClient,
+				"client_id":     sourceConfig.ClientID,
+				"client_secret": sourceConfig.ClientSecret,
+				"refresh_token": sourceConfig.RefreshToken,
+			},
+		}
+	case constants.AirByteService:
+		if sourceConfig.ServiceAccountInfo == nil {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType":       constants.AirByteSourceTypeGoogleSheets,
+			"batch_size":       sourceConfig.BatchSize,
+			"spreadsheet_id":   sourceConfig.SpreadsheetID,
+			"names_conversion": sourceConfig.NamesConversion,
+			"credentials": map[string]any{
+				"auth_method":          constants.AirByteService,
+				"service_account_info": sourceConfig.ServiceAccountInfo,
+			},
+		}
+	}
+
+	if sourceConfig.StartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["start_date"] = sourceConfig.StartDate
+	}
+
+	return payload, nil
+
+}
+
+func createGoogleAnalyticsPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.PropertyIDs == nil || sourceConfig.AuthMethod == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	switch strings.ToLower(sourceConfig.AuthMethod) {
+	case constants.AirByteClient:
+		if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.RefreshToken == "" || sourceConfig.AccessToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType":                constants.AirByteSourceTypeGoogleAnalytics,
+			"property_ids":              sourceConfig.PropertyIDs,
+			"date_ranges_start_date":    sourceConfig.DateRangesStartDate,
+			"window_in_days":            sourceConfig.WindowInDays,
+			"lookback_window":           sourceConfig.LookbackWindow,
+			"keep_empty_rows":           sourceConfig.KeepEmtyRows,
+			"convert_conversions_event": sourceConfig.ConvertConverstionsEvent,
+			"credentials": map[string]any{
+				"auth_method":   constants.AirByteClient,
+				"client_id":     sourceConfig.ClientID,
+				"client_secret": sourceConfig.ClientSecret,
+				"refresh_token": sourceConfig.RefreshToken,
+				"access_token":  sourceConfig.AccessToken,
+			},
+		}
+	case constants.AirByteService:
+		if sourceConfig.CredentialsJSON == nil {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType":                constants.AirByteSourceTypeGoogleAnalytics,
+			"property_ids":              sourceConfig.PropertyIDs,
+			"keep_empty_rows":           sourceConfig.KeepEmtyRows,
+			"convert_conversions_event": sourceConfig.ConvertConverstionsEvent,
+			"credentials": map[string]any{
+				"auth_method":      constants.AirByteService,
+				"credentials_json": sourceConfig.CredentialsJSON,
+			},
+		}
+	}
+
+	if sourceConfig.DateRangesStartDate != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["date_ranges_start_date"] = sourceConfig.DateRangesStartDate
+	}
+
+	if sourceConfig.WindowInDays != 0 {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["window_in_days"] = sourceConfig.WindowInDays
+	}
+
+	if sourceConfig.LookbackWindow != 0 {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["lookback_window"] = sourceConfig.LookbackWindow
+	}
+
+	return payload, nil
+
+}
+
+func createAmplitudePayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.APIKey == "" || sourceConfig.SecretKey == "" || sourceConfig.StartDate == nil {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType": constants.AirByteSourceTypeAmplitude,
+		"api_key":    sourceConfig.APIKey,
+		"secret_key": sourceConfig.SecretKey,
+		"start_date": sourceConfig.StartDate,
+	}
+
+	if sourceConfig.DataRegion != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["data_region"] = sourceConfig.DataRegion
+	}
+
+	if sourceConfig.RequestTimeRange != 0 {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["request_time_range"] = sourceConfig.EndDate
+	}
+
+	return payload, nil
+
+}
+
+func createSnowflakePayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.Host == "" || sourceConfig.Role == "" || sourceConfig.Warehouse == "" || sourceConfig.Database == "" || sourceConfig.AuthType == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	switch strings.ToLower(sourceConfig.AuthMethod) {
+	case constants.AirByteNewAirByteOauth:
+		if sourceConfig.ClientID == "" || sourceConfig.ClientSecret == "" || sourceConfig.RefreshToken == "" || sourceConfig.AccessToken == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeSnowflake,
+			"host":       sourceConfig.Host,
+			"role":       sourceConfig.Role,
+			"warehouse":  sourceConfig.Warehouse,
+			"database":   sourceConfig.Database,
+			"credentials": map[string]any{
+				"auth_method":   constants.AirByteNewAirByteOauth,
+				"client_id":     sourceConfig.ClientID,
+				"client_secret": sourceConfig.ClientSecret,
+				"refresh_token": sourceConfig.RefreshToken,
+				"access_token":  sourceConfig.AccessToken,
+			},
+		}
+	case constants.AirByteNewAirByteKeyPairAuth:
+		if sourceConfig.Username == "" || sourceConfig.PrivateKey == "" || sourceConfig.PrivateKeyPassword == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeSnowflake,
+			"host":       sourceConfig.Host,
+			"role":       sourceConfig.Role,
+			"warehouse":  sourceConfig.Warehouse,
+			"database":   sourceConfig.Database,
+			"credentials": map[string]any{
+				"auth_method":          constants.AirByteNewAirByteKeyPairAuth,
+				"username":             sourceConfig.Username,
+				"private_key":          sourceConfig.PrivateKey,
+				"private_key_password": sourceConfig.PrivateKeyPassword,
+			},
+		}
+	case constants.AirByteNewAirByteUsernamePassword:
+		if sourceConfig.Username == "" || sourceConfig.Password == "" {
+			return payload, appErrors.ErrMissingRequiredField
+		}
+		payload["configuration"] = map[string]any{
+			"sourceType": constants.AirByteSourceTypeSnowflake,
+			"host":       sourceConfig.Host,
+			"role":       sourceConfig.Role,
+			"warehouse":  sourceConfig.Warehouse,
+			"database":   sourceConfig.Database,
+			"credentials": map[string]any{
+				"auth_method":          constants.AirByteNewAirByteKeyPairAuth,
+				"username":             sourceConfig.Username,
+				"private_key":          sourceConfig.PrivateKey,
+				"private_key_password": sourceConfig.PrivateKeyPassword,
+			},
+		}
+
+	}
+
+	if sourceConfig.Schema != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["schema"] = sourceConfig.DateRangesStartDate
+	}
+
+	if sourceConfig.JDBCURLParams != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["jdbc_url_params"] = sourceConfig.WindowInDays
+	}
+
+	return payload, nil
+
+}
+
+func createBigQueryPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.ProjectID == "" || sourceConfig.CredentialsJSON == nil {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":       constants.AirByteSourceTypeBigQuery,
+		"project_id":       sourceConfig.Host,
+		"credentials_json": sourceConfig.CredentialsJSON,
+	}
+
+	if sourceConfig.DatasetID != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["dataset_id"] = sourceConfig.DatasetID
+	}
+
+	return payload, nil
+
+}
+
+func createPostgresPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.Host == "" || sourceConfig.Database == "" || sourceConfig.Username == "" || sourceConfig.Port == nil {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType": constants.AirByteSourcePostgres,
+		"host":       sourceConfig.Host,
+		"port":       sourceConfig.Port,
+		"database":   sourceConfig.Database,
+		"username":   sourceConfig.Username,
+	}
+
+	if sourceConfig.Schemas != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["schemas"] = sourceConfig.Schemas
+	}
+
+	if sourceConfig.Password != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["password"] = sourceConfig.Password
+	}
+
+	if sourceConfig.JDBCURLParams != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["jdbc_url_params"] = sourceConfig.JDBCURLParams
+	}
+
+	if sourceConfig.SSLMode != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["ssl_mode"] = sourceConfig.SSLMode
+	}
+
+	if sourceConfig.ReplicationMethod != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["replication_method"] = sourceConfig.ReplicationMethod
+	}
+
+	if sourceConfig.TunnelMethod != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["tunnel_method"] = sourceConfig.TunnelMethod
+	}
+
+	return payload, nil
+
+}
+
+func createMySQLPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.Host == "" || sourceConfig.Database == "" || sourceConfig.Username == "" || sourceConfig.Port == nil || sourceConfig.ReplicationMethod == nil {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":         constants.AirByteSourcePostgres,
+		"host":               sourceConfig.Host,
+		"port":               sourceConfig.Port,
+		"database":           sourceConfig.Database,
+		"username":           sourceConfig.Username,
+		"replication_method": sourceConfig.ReplicationMethod,
+	}
+
+	if sourceConfig.Schemas != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["schemas"] = sourceConfig.Schemas
+	}
+
+	if sourceConfig.Password != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["password"] = sourceConfig.Password
+	}
+
+	if sourceConfig.JDBCURLParams != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["jdbc_url_params"] = sourceConfig.JDBCURLParams
+	}
+
+	if sourceConfig.SSLMode != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["ssl_mode"] = sourceConfig.SSLMode
+	}
+
+	if sourceConfig.SSL != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["ssl"] = sourceConfig.SSL
+	}
+
+	if sourceConfig.TunnelMethod != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["tunnel_method"] = sourceConfig.DatasetID
+	}
+
+	return payload, nil
+
+}
+
+func createMongoDBPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.DatabaseConfig == nil {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType":      constants.AirByteSourceMogoDB,
+		"database_config": sourceConfig.DatabaseConfig,
+	}
+
+	if sourceConfig.InitialWaitingSeconds != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["initial_waiting_seconds"] = sourceConfig.InitialWaitingSeconds
+	}
+
+	if sourceConfig.QueueSize != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["queue_size"] = sourceConfig.QueueSize
+	}
+
+	if sourceConfig.DiscoverSampleSize != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["discover_sample_size"] = sourceConfig.DiscoverSampleSize
+	}
+
+	if sourceConfig.InvalidCDCCursorPositionBehavior != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["invalid_cdc_cursor_position_behavior"] = sourceConfig.InvalidCDCCursorPositionBehavior
+	}
+
+	if sourceConfig.UpdateCaptureMode != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["update_capture_mode"] = sourceConfig.UpdateCaptureMode
+	}
+
+	if sourceConfig.InitialLoadTimeoutHours != nil {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["initial_load_timeout_hours"] = sourceConfig.InitialLoadTimeoutHours
 	}
 
 	return payload, nil

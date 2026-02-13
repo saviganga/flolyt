@@ -101,23 +101,81 @@ func (d *DataIngestService) CreateOrganisationSource(payload dto.CreateOrganisat
 
 	var pubErr *appErrors.PublicError
 	sourceConfig := dataIngestProvider.CreateAirByteSourceConfig{
-		Name:                 payload.Name,
-		ClientID:             payload.ClientID,
-		ClientSecret:         payload.ClientSecret,
-		RefreshToken:         payload.RefreshToken,
-		StartDate:            payload.StartDate,
-		CredentialsTitle:     payload.CredentialsTitle,
-		AccessToken:          payload.AccessToken,
-		APIToken:             payload.APIToken,
-		ReplicationStartDate: payload.ReplicationStartDate,
-		DCRegion:             payload.DCRegion,
-		Environment:          payload.Environment,
-		StartDateTime:        payload.StartDateTime,
-		Edition:              payload.Edition,
-		PrivateKey:           payload.PrivateKey,
-		DomainRegion:         payload.DomainRegion,
-		AccountToken:         payload.AccountToken,
-		ServerToken:          payload.ServerToken,
+		Name:                   payload.Name,
+		ClientID:               payload.ClientID,
+		ClientSecret:           payload.ClientSecret,
+		RefreshToken:           payload.RefreshToken,
+		StartDate:              payload.StartDate,
+		CredentialsTitle:       payload.CredentialsTitle,
+		AccessToken:            payload.AccessToken,
+		APIToken:               payload.APIToken,
+		ReplicationStartDate:   payload.ReplicationStartDate,
+		DCRegion:               payload.DCRegion,
+		Environment:            payload.Environment,
+		StartDateTime:          payload.StartDateTime,
+		Edition:                payload.Edition,
+		PrivateKey:             payload.PrivateKey,
+		DomainRegion:           payload.DomainRegion,
+		AccountToken:           payload.AccountToken,
+		ServerToken:            payload.ServerToken,
+		AuthType:               payload.AuthType,
+		OptionTitle:            payload.OptionTitle,
+		APISecret:              payload.APISecret,
+		Username:               payload.Username,
+		Secret:                 payload.Secret,
+		ProjectID:              payload.ProjectID,
+		Query:                  payload.Query,
+		EndDate:                payload.EndDate,
+		LinkedinOrganisationID: payload.LinkedinOrganisationID,
+		TimeGranularityType:    payload.TimeGranularityType,
+		AuthMethod:             payload.AuthMethod,
+
+		Shop:                                payload.Shop,
+		BulkWindowInDays:                    payload.BulkWindowInDays,
+		FetchTeansactionsUserID:             payload.FetchTeansactionsUserID,
+		JobProductVariantsIncludePresPrices: payload.JobProductVariantsIncludePresPrices,
+		JobTerminationThreshold:             payload.JobTerminationThreshold,
+		JobCheckpointInterval:               payload.JobCheckpointInterval,
+		APIPassword:                         payload.APIPassword,
+
+		BatchSize:          payload.BatchSize,
+		SpreadsheetID:      payload.SpreadsheetID,
+		NamesConversion:    payload.NamesConversion,
+		ServiceAccountInfo: payload.ServiceAccountInfo,
+
+		DataRegion:       payload.DataRegion,
+		RequestTimeRange: payload.RequestTimeRange,
+		SecretKey:        payload.SecretKey,
+
+		PropertyIDs:              payload.PropertyIDs,
+		DateRangesStartDate:      &payload.DateRangesStartDate,
+		WindowInDays:             payload.BulkWindowInDays,
+		LookbackWindow:           payload.BulkWindowInDays,
+		KeepEmtyRows:             payload.KeepEmtyRows,
+		ConvertConverstionsEvent: payload.ConvertConverstionsEvent,
+
+		Host:               payload.Host,
+		Role:               payload.Role,
+		Warehouse:          payload.Warehouse,
+		Database:           payload.Database,
+		Schema:             payload.Schema,
+		JDBCURLParams:      payload.JDBCURLParams,
+		PrivateKeyPassword: payload.PrivateKeyPassword,
+		Password:           payload.Password,
+		Port:               payload.Port,
+		SSL:                payload.SSL,
+
+		ClusterType:                      payload.ClusterType,
+		ConnectionString:                 payload.ConnectionString,
+		AuthSource:                       payload.AuthSource,
+		SchemaEnforced:                   payload.SchemaEnforced,
+		InitialWaitingSeconds:            payload.InitialWaitingSeconds,
+		QueueSize:                        payload.QueueSize,
+		DiscoverSampleSize:               payload.DiscoverSampleSize,
+		InvalidCDCCursorPositionBehavior: payload.InvalidCDCCursorPositionBehavior,
+		UpdateCaptureMode:                payload.UpdateCaptureMode,
+		InitialLoadTimeoutHours:          payload.InitialLoadTimeoutHours,
+		DatabaseConfig:                   payload.DatabaseConfig,
 	}
 
 	accessToken, err := d.FetchAccessToken()
@@ -200,7 +258,7 @@ func (d *DataIngestService) CreateDestination(cfg *config.Config) (destination t
 		}
 
 		return destination, &appErrors.PublicError{
-			Message: "failed to create source",
+			Message: "failed to create connection",
 			Err:     appErrors.ErrGenericErr,
 			Code:    400,
 		}
@@ -271,7 +329,7 @@ func (d *DataIngestService) CreateOrganisationConnection(payload dto.CreateOrgan
 		}
 
 		return "", &appErrors.PublicError{
-			Message: "failed to create source",
+			Message: "failed to create connection",
 			Err:     appErrors.ErrGenericErr,
 			Code:    400,
 		}
@@ -320,5 +378,22 @@ func (d *DataIngestService) TriggerSync(connectionID string) error {
 	}
 
 	return nil
+
+}
+
+func (d *DataIngestService) FetchDestinations(filters dto.DestinationFilter, logTraceID string) (out dto.GenericPaginatedResponse, err error) {
+
+	connections, paginationData, err := d.repo.FetchDestinations(filters.PageNumber, filters.PageSize, filters.SortBy, dto.ToMap(filters))
+	if err != nil {
+		d.log.Error(fmt.Errorf("unable to fetch destinations: %w", err), logger.ComponentDatabase, logTraceID)
+		return out, errors.New("unable to fetch destinations")
+	}
+
+	return dto.GenericPaginatedResponse{
+		Data:        connections,
+		TotalItems:  paginationData.TotalItems,
+		TotalPages:  paginationData.TotalPages,
+		CurrentPage: paginationData.CurrentPage,
+	}, nil
 
 }

@@ -93,7 +93,7 @@ func (o *OrganisationService) CreateOrganisationConnection(payload dto.CreateOrg
 	}
 
 	// Get destination
-	destination, err := o.repo.FetchDestinationByName("dest-db")
+	destination, err := o.repo.FetchDestinationByName("Postgres")
 	if err != nil {
 		o.log.Error(fmt.Errorf("failed to create organisation source: %w", err), logger.ComponentDatabase, "")
 		if errors.Is(err, appErrors.ErrInternalServer) {
@@ -144,7 +144,6 @@ func (o *OrganisationService) CreateOrganisationConnection(payload dto.CreateOrg
 
 }
 
-
 func (o *OrganisationService) CreateConnectionSync(payload dto.TriggerConnectionSyncPayload) error {
 
 	// call airbyte provider to create source
@@ -191,5 +190,39 @@ func (o *OrganisationService) CreateConnectionSync(payload dto.TriggerConnection
 	}
 
 	return nil
+
+}
+
+func (o *OrganisationService) FetchOrganisationSources(companyID string, filters dto.OrganisationSourceFilter, logTraceID string) (out dto.GenericPaginatedResponse, err error) {
+
+	sources, paginationData, err := o.repo.FetchOrganisationSources(companyID, filters.PageNumber, filters.PageSize, filters.SortBy, dto.ToMap(filters))
+	if err != nil {
+		o.log.Error(fmt.Errorf("unable to fetch organisation sources: %w", err), logger.ComponentDatabase, logTraceID)
+		return out, errors.New("unable to fetch organisation sources")
+	}
+
+	return dto.GenericPaginatedResponse{
+		Data:        sources,
+		TotalItems:  paginationData.TotalItems,
+		TotalPages:  paginationData.TotalPages,
+		CurrentPage: paginationData.CurrentPage,
+	}, nil
+
+}
+
+func (o *OrganisationService) FetchOrganisationConnections(companyID string, filters dto.OrganisationConnectionFilter, logTraceID string) (out dto.GenericPaginatedResponse, err error) {
+
+	connections, paginationData, err := o.repo.FetchOrgConnections(companyID, filters.PageNumber, filters.PageSize, filters.SortBy, dto.ToMap(filters))
+	if err != nil {
+		o.log.Error(fmt.Errorf("unable to fetch organisation connections: %w", err), logger.ComponentDatabase, logTraceID)
+		return out, errors.New("unable to fetch organisation connections")
+	}
+
+	return dto.GenericPaginatedResponse{
+		Data:        connections,
+		TotalItems:  paginationData.TotalItems,
+		TotalPages:  paginationData.TotalPages,
+		CurrentPage: paginationData.CurrentPage,
+	}, nil
 
 }

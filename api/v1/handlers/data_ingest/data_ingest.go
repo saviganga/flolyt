@@ -3,7 +3,9 @@ package data_ingest_handler
 import (
 	"net/http"
 
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/saviganga/flolyt/api/utils"
+	"github.com/saviganga/flolyt/api/v1/dto"
 	"github.com/saviganga/flolyt/common/constants"
 	"github.com/saviganga/flolyt/config"
 	dataIngestService "github.com/saviganga/flolyt/internal/services/data_ingest"
@@ -51,4 +53,23 @@ func CreateDestination(dataIngestionService *dataIngestService.DataIngestService
 		utils.SendAPIResponse(w, r, http.StatusOK, responsePayload)
 	}
 
+}
+
+func FetchDestinations(dataIngestService *dataIngestService.DataIngestService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+
+		cf, err := dto.ParseQueryParams[dto.DestinationFilter](r)
+		if err != nil {
+			utils.SendAPIErrorResponse(w, r, http.StatusBadRequest, err)
+		}
+
+		out, err := dataIngestService.FetchDestinations(cf, middleware.GetReqID(r.Context()))
+		if err != nil {
+			utils.SendAPIErrorResponse(w, r, utils.StatusCodeFromError(err), err)
+			return
+		}
+
+		utils.SendAPIResponse(w, r, http.StatusOK, out)
+
+	}
 }

@@ -66,7 +66,7 @@ func run(_ context.Context) error {
 	// --- Service Bundle ---
 	serviceBundle := services.NewBundle(repo, cfg, *log, dataIngestProvider)
 
-	port := "8000" // default.
+	port := "8008" // default.
 	if !strings.EqualFold(cfg.ServerPort, "") {
 		port = cfg.ServerPort
 	}

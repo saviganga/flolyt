@@ -83,7 +83,7 @@ func SendPostRequest(url string, body []byte, headers map[string]string, decodeR
 		return fmt.Errorf("failed to read response body: %w: %w", appErrors.ErrProcessingPayload, err)
 	}
 
-	// fmt.Println(string(respBody))
+	fmt.Println(string(respBody))
 
 	decodeResponseInto.StatusCode = resp.StatusCode
 	if !containsJSONContent(resp) {
