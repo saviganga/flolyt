@@ -84,10 +84,10 @@ func (d *GormRepository) UpdateAirByteAccessToken(
 	return accessToken, nil
 }
 
-func (d *GormRepository) FetchOrganisationSourceBySourceType(organisationID, sourceType string) (tables.MTDocAirByteOrganisationSources, error) {
+func (d *GormRepository) FetchOrganisationSourceBySourceName(organisationID, sourceType string) (tables.MTDocAirByteOrganisationSources, error) {
 	var orgSource tables.MTDocAirByteOrganisationSources
 
-	err := d.db.Table("mt_doc_airbyte_organisation_sources").Where("organisation_id = ? AND source_type = ? AND deleted_at IS NULL", organisationID, sourceType).First(&orgSource).Error
+	err := d.db.Table("mt_doc_airbyte_organisation_sources").Where("organisation_id = ? AND lower(name) = ? AND deleted_at IS NULL", organisationID, strings.ToLower(sourceType)).First(&orgSource).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return orgSource, appErrors.ErrRecordNotFound

@@ -1,6 +1,8 @@
 package data_ingest_handler
 
 import (
+	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -39,11 +41,43 @@ func FetchAirByteAccessToken(dataIngestService *dataIngestService.DataIngestServ
 	}
 }
 
+
+func FetchAirByteSourceFields() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+
+		// accessToken, err := dataIngestService.FetchAccessToken()
+		// if err != nil {
+		// 	utils.BuildNewPublicError(w, r, err)
+		// 	return
+		// }
+
+		responsePayload := utils.CreateResponsePayload(constants.SuccessStatus, "success", constants.SourceFields)
+		utils.SendAPIResponse(w, r, http.StatusOK, responsePayload)
+	}
+}
+
 func CreateDestination(dataIngestionService *dataIngestService.DataIngestService, cfg *config.Config) http.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) {
 
-		destination, err := dataIngestionService.CreateDestination(cfg)
+		var payload dto.CreateDestinationPayload
+		err := json.NewDecoder(r.Body).Decode(&payload)
+		if err != nil {
+			utils.SendAPIErrorResponse(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		defer func(Body io.ReadCloser) {
+			err = Body.Close()
+		}(r.Body)
+
+		// validate request
+		if err = dto.Validate(payload); err != nil {
+			utils.SendAPIErrorResponse(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		destination, err := dataIngestionService.CreateDestination(cfg, payload)
 		if err != nil {
 			utils.BuildNewPublicError(w, r, err)
 			return

@@ -37,6 +37,7 @@ const (
 	AirByteSourcePostgres            = "postgres"
 	AirByteSourceMySQL               = "mysql"
 	AirByteSourceMogoDB              = "mongodb-v2"
+	AirByteSourceRedshift            = "redshift"
 
 	AirByteHubSpotPrivateAppAuth = "Private App Credentials"
 	AirByteHubSpotOAuth          = "OAuth Credentials"

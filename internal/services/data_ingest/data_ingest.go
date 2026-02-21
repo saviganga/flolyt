@@ -215,19 +215,19 @@ func (d *DataIngestService) CreateOrganisationSource(payload dto.CreateOrganisat
 
 }
 
-func (d *DataIngestService) CreateDestination(cfg *config.Config) (destination tables.MTDocAirByteDestinations, err error) {
+func (d *DataIngestService) CreateDestination(cfg *config.Config, payload dto.CreateDestinationPayload) (destination tables.MTDocAirByteDestinations, err error) {
 
 	var pubErr *appErrors.PublicError
 	// form destination object
 	destinationConfig := dataIngestProvider.CreateAirByteDestinationConfig{
-		Name:        "dest-db",
+		Name:        payload.Name,
 		WorkspaceID: cfg.AirByteWorkspaceID,
-		Host:        cfg.DBHost,
-		Port:        5432,
-		Database:    cfg.DBName,
-		Schema:      "public",
-		Username:    cfg.DBUser,
-		Password:    cfg.DBPassword,
+		Host:        payload.Host,
+		Port:        payload.Port,
+		Database:    payload.Database,
+		Schema:      payload.Schema,
+		Username:    payload.Username,
+		Password:    payload.Password,
 	}
 
 	// get access token

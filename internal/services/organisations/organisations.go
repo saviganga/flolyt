@@ -29,7 +29,7 @@ func NewOrganisationService(log logger.Logger, repo database.Repository, dataIng
 func (o *OrganisationService) CreateOrganisationSource(payload dto.CreateOrganisationSourcePayload) (tables.MTDocAirByteOrganisationSources, error) {
 
 	// check if the org alreadyb set the source up
-	_, err := o.repo.FetchOrganisationSourceBySourceType(payload.OrganisationID, payload.SourceType)
+	_, err := o.repo.FetchOrganisationSourceBySourceName(payload.OrganisationID, payload.Name)
 	if err == nil {
 		return tables.MTDocAirByteOrganisationSources{}, appErrors.ErrRecordAlreadyExists
 	}
@@ -71,7 +71,7 @@ func (o *OrganisationService) CreateOrganisationSource(payload dto.CreateOrganis
 func (o *OrganisationService) CreateOrganisationConnection(payload dto.CreateOrganisationConnectionPayload) (tables.MTDocAirByteOrganisationConnections, error) {
 
 	// check if the org alreadyb set the source up
-	source, err := o.repo.FetchOrganisationSourceBySourceType(payload.OrganisationID, payload.SourceType)
+	source, err := o.repo.FetchOrganisationSourceBySourceName(payload.OrganisationID, payload.SourceType)
 	if err != nil {
 		o.log.Error(fmt.Errorf("failed to validate organisation source: %w", err), logger.ComponentDatabase, "")
 		if errors.Is(err, appErrors.ErrInternalServer) {

@@ -186,6 +186,11 @@ func (a *AirByte) CreateSource(sourceType, accessToken string, sourceConfig Crea
 		if err != nil {
 			return "", err
 		}
+	case constants.AirByteSourcePostgres:
+		payload, err = createPostgresPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
 	case constants.AirByteSourceMySQL:
 		payload, err = createMySQLPayload(sourceConfig)
 		if err != nil {
@@ -193,6 +198,11 @@ func (a *AirByte) CreateSource(sourceType, accessToken string, sourceConfig Crea
 		}
 	case constants.AirByteSourceMogoDB:
 		payload, err = createMongoDBPayload(sourceConfig)
+		if err != nil {
+			return "", err
+		}
+	case constants.AirByteSourceRedshift:
+		payload, err = createRedshiftPayload(sourceConfig)
 		if err != nil {
 			return "", err
 		}
@@ -418,14 +428,22 @@ func (a *AirByte) DiscoverSchema(sourceID, accessToken string) (*DiscoverRespons
 }
 
 // DefaultStreamConfig returns a generic config for any stream
-func DefaultStreamConfig(streamName string) map[string]interface{} {
+func DefaultStreamConfig(streamName string, selectedFields []string) map[string]interface{} {
+
+	var fields []map[string][]string
+	for _, f := range selectedFields {
+		fields = append(fields, map[string][]string{
+			"fieldPath": {f},
+		})
+	}
+
 	return map[string]interface{}{
 		"name":                  streamName,
 		"syncMode":              "incremental_append",
 		"selected":              true,
 		"fieldSelectionEnabled": false, // Cloud does not allow field-level selection
 		"cursorField":           []string{},
-		"selectedFields":        []interface{}{},
+		"selectedFields":        fields,
 	}
 }
 
@@ -470,7 +488,7 @@ func (a *AirByte) CreateConnection(destinationID, accessToken string, connection
 
 	var streamConfigs []map[string]interface{}
 	for _, s := range connectionConfig.Streams {
-		streamConfigs = append(streamConfigs, DefaultStreamConfig(s.Name))
+		streamConfigs = append(streamConfigs, DefaultStreamConfig(s.Name, s.SelectedFields))
 	}
 
 	payload := map[string]interface{}{
@@ -899,7 +917,7 @@ func createTwitterPayload(sourceConfig CreateAirByteSourceConfig) (map[string]an
 	}
 
 	payload["configuration"] = map[string]any{
-		"sourceType": constants.AirByteSourceTypeInstagram,
+		"sourceType": constants.AirByteSourceTypeTwitter,
 		"api_key":    sourceConfig.APIKey,
 		"query":      sourceConfig.Query,
 	}
@@ -946,7 +964,7 @@ func createLinkedinPayload(sourceConfig CreateAirByteSourceConfig) (map[string]a
 			return payload, appErrors.ErrMissingRequiredField
 		}
 		payload["configuration"] = map[string]any{
-			"sourceType": constants.AirByteSourceTypeMixpanel,
+			"sourceType": constants.AirByteSourceTypeLinkedin,
 			"org_id":     sourceConfig.LinkedinOrganisationID,
 			"credentials": map[string]any{
 				"auth_method":  constants.AirByteAccessToken,
@@ -1328,7 +1346,7 @@ func createMySQLPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any,
 	}
 
 	payload["configuration"] = map[string]any{
-		"sourceType":         constants.AirByteSourcePostgres,
+		"sourceType":         constants.AirByteSourceMySQL,
 		"host":               sourceConfig.Host,
 		"port":               sourceConfig.Port,
 		"database":           sourceConfig.Database,
@@ -1411,6 +1429,33 @@ func createMongoDBPayload(sourceConfig CreateAirByteSourceConfig) (map[string]an
 	if sourceConfig.InitialLoadTimeoutHours != nil {
 		configMap := payload["configuration"].(map[string]any)
 		configMap["initial_load_timeout_hours"] = sourceConfig.InitialLoadTimeoutHours
+	}
+
+	return payload, nil
+
+}
+
+func createRedshiftPayload(sourceConfig CreateAirByteSourceConfig) (map[string]any, error) {
+	payload := make(map[string]any)
+
+	// handle the compulsory fields
+	if sourceConfig.Host == "" || sourceConfig.Database == "" || sourceConfig.Username == "" || sourceConfig.Port == nil || sourceConfig.Password == "" {
+		return payload, appErrors.ErrMissingRequiredField
+	}
+
+	payload["configuration"] = map[string]any{
+		"sourceType": constants.AirByteSourceRedshift,
+		"host":       sourceConfig.Host,
+		"port":       sourceConfig.Port,
+		"database":   sourceConfig.Database,
+		"schemas":    sourceConfig.Schemas,
+		"username":   sourceConfig.Username,
+		"password":   sourceConfig.Password,
+	}
+
+	if sourceConfig.JDBCURLParams != "" {
+		configMap := payload["configuration"].(map[string]any)
+		configMap["jdbc_url_params"] = sourceConfig.JDBCURLParams
 	}
 
 	return payload, nil

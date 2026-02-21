@@ -33,7 +33,8 @@ func addAirByteRoutes(bundle *services.Bundle, cfg *config.Config) http.Handler 
 	router := chi.NewRouter()
 	router.Get("/create_access_token", airByteAppHandler.CreateAirByteAccessToken(bundle.DataIngestService))
 	router.Get("/get_access_token", airByteAppHandler.FetchAirByteAccessToken(bundle.DataIngestService))
-	router.Get("/create_destination", airByteAppHandler.CreateDestination(bundle.DataIngestService, cfg))
+	router.Get("/get_source_fields", airByteAppHandler.FetchAirByteSourceFields())
+	router.Post("/create_destination", airByteAppHandler.CreateDestination(bundle.DataIngestService, cfg))
 	router.Get("/destinations", airByteAppHandler.FetchDestinations(bundle.DataIngestService))
 
 	return router

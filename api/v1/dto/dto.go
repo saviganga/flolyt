@@ -11,6 +11,16 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
+type CreateDestinationPayload struct {
+	Name        string `json:"name"`
+	Host        string `json:"host"`
+	Port        int    `json:"port"`
+	Database    string `json:"database"`
+	Schema      string `json:"schema"`
+	Username    string `json:"username"`
+	Password    string `json:"password"`
+}
+
 type CreateOrganisationSourcePayload struct {
 	OrganisationID         string     `json:"organisation_id" validate:"required"`
 	SourceType             string     `json:"source_type" validate:"required"`
@@ -147,7 +157,7 @@ type StreamRequest struct {
 
 type CreateOrganisationConnectionPayload struct {
 	OrganisationID string `json:"organisation_id" validate:"required"`
-	SourceType     string `json:"source_type" validate:"required"`
+	SourceType     string `json:"source_name" validate:"required"`
 	Name           string `json:"name" validate:"required"`
 	Streams        []StreamRequest
 	Prefix         string
