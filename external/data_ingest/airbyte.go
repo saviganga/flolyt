@@ -332,34 +332,161 @@ func (a *AirByte) CreateDestination(destinationType, accessToken string, destina
 	return successResp.DestinationID, nil
 }
 
+type DiscoverResponse struct {
+	Catalog struct {
+		Streams []struct {
+			Stream struct {
+				Name               string   `json:"name"`
+				SupportedSyncModes []string `json:"supportedSyncModes"`
+				DefaultCursorField []string `json:"defaultCursorField"`
+			} `json:"stream"`
+		} `json:"streams"`
+	} `json:"catalog"`
+}
+
+func (a *AirByte) DiscoverSchema(sourceID, accessToken string) (*DiscoverResponse, error) {
+
+	fmt.Println("discover")
+
+	url := fmt.Sprintf("%s/v1/sources/%s/discover_schema", a.baseURL, sourceID)
+
+	req := map[string]string{"sourceId": sourceID}
+	// var resp DiscoverResponse
+	// err := c.post(ctx, "/api/v1/sources/discover_schema", req, &resp)
+	// return &resp, err
+
+	body, err := json.Marshal(req)
+	if err != nil {
+		return &DiscoverResponse{}, fmt.Errorf("failed to marshal token request payload: %w", err)
+	}
+
+	// setup headers
+	auth := fmt.Sprintf("Bearer %s", accessToken)
+	headers := map[string]string{
+		"accept":        "application/json",
+		"content-type":  "application/json",
+		"authorization": auth,
+	}
+
+	// response model
+
+	var discoverResponse struct {
+		Catalog struct {
+			Streams []struct {
+				Stream struct {
+					Name               string   `json:"name"`
+					SupportedSyncModes []string `json:"supportedSyncModes"`
+					DefaultCursorField []string `json:"defaultCursorField"`
+				} `json:"stream"`
+			} `json:"streams"`
+		} `json:"catalog"`
+	}
+
+	// var successResp struct {
+	// 	ConnectionID string `json:"connectionId"`
+	// }
+
+	var errorResp struct {
+		Message  string `json:"message"`
+		Embedded struct {
+			Errors []AirbyteError `json:"errors"`
+		} `json:"_embedded"`
+	}
+
+	apiResp := &httputil.RestAPIResponse{
+		DecodeResponseBodyInto:      &discoverResponse,
+		DecodeErrorResponseBodyInto: &errorResp,
+	}
+
+	// call httputil
+	err = httputil.SendPostRequest(url, body, headers, apiResp)
+	if err != nil {
+		fmt.Println("errrrrrrrrrr")
+		fmt.Println(err)
+		return &DiscoverResponse{}, err
+	}
+
+	if errorResp.Message != "" {
+		return &DiscoverResponse{}, fmt.Errorf("external service failed to create connection: %s", errorResp.Message)
+	}
+
+	// if successResp.ConnectionID == "" {
+	// 	return &DiscoverResponse{}, errors.New("connectionID not returned")
+	// }
+
+	return (*DiscoverResponse)(&discoverResponse), nil
+}
+
+// DefaultStreamConfig returns a generic config for any stream
+func DefaultStreamConfig(streamName string) map[string]interface{} {
+	return map[string]interface{}{
+		"name":                  streamName,
+		"syncMode":              "incremental_append",
+		"selected":              true,
+		"fieldSelectionEnabled": false, // Cloud does not allow field-level selection
+		"cursorField":           []string{},
+		"selectedFields":        []interface{}{},
+	}
+}
+
 func (a *AirByte) CreateConnection(destinationID, accessToken string, connectionConfig CreatAirbyteConnectionConfig) (string, error) {
+	fmt.Println("connection")
 	// set up url
 	url := fmt.Sprintf("%s/v1/connections", a.baseURL)
 
 	// setup payload
-	payload := map[string]any{
-		"name":          connectionConfig.Name,
-		"sourceId":      connectionConfig.SourceID,
-		"destinationId": destinationID,
+	// payload := map[string]any{
+	// 	"name":          connectionConfig.Name,
+	// 	"sourceId":      connectionConfig.SourceID,
+	// 	"destinationId": destinationID,
 
-		// "namespaceDefinition": "custom_format",
-		// "namespaceFormat":     "public",
-		// "prefix":              "sf_",
+	// 	// "namespaceDefinition": "custom_format",
+	// 	// "namespaceFormat":     "public",
+	// 	// "prefix":              "sf_",
 
-		// "configurations": map[string]any{
-		// 	"streams": []any{
-		// 		map[string]any{
-		// 			"name":        "User",
-		// 			"syncMode":    "incremental_append",
-		// 			"cursorField": []string{"SystemModstamp"},
-		// 			"primaryKey":  [][]string{{"user_id", "company_id"}},
-		// 		},
-		// 	},
-		// },
+	// 	// "configurations": map[string]any{
+	// 	// 	"streams": []any{
+	// 	// 		map[string]any{
+	// 	// 			"name":        "User",
+	// 	// 			"syncMode":    "incremental_append",
+	// 	// 			"cursorField": []string{"SystemModstamp"},
+	// 	// 			"primaryKey":  [][]string{{"user_id", "company_id"}},
+	// 	// 		},
+	// 	// 	},
+	// 	// },
 
-		// "schedule": map[string]any{
-		// 	"scheduleType": "manual",
-		// },
+	// 	// "schedule": map[string]any{
+	// 	// 	"scheduleType": "manual",
+	// 	// },
+	// }
+
+	// fmt.Println("about to discover")
+	// discovered, err := a.DiscoverSchema(connectionConfig.SourceID, accessToken)
+	// if err != nil {
+	// 	return "", err
+	// }
+
+	// fmt.Printf("\n\n discovered\n : %s\n\n", discovered)
+
+	var streamConfigs []map[string]interface{}
+	for _, s := range connectionConfig.Streams {
+		streamConfigs = append(streamConfigs, DefaultStreamConfig(s.Name))
+	}
+
+	payload := map[string]interface{}{
+		"name":                             connectionConfig.Name,
+		"sourceId":                         connectionConfig.SourceID,
+		"destinationId":                    destinationID,
+		"namespaceDefinition":              "destination",
+		"prefix":                           connectionConfig.Prefix,
+		"nonBreakingSchemaUpdatesBehavior": "propagate_columns",
+		"status":                           "active",
+		"configurations": map[string]interface{}{
+			"streams": streamConfigs,
+		},
+		"transformations": []map[string]string{
+			{"type": "basic_normalization"},
+		},
 	}
 
 	fmt.Println(payload)
@@ -570,7 +697,7 @@ func createZohoCRMPayload(sourceConfig CreateAirByteSourceConfig) (map[string]an
 	}
 
 	payload["configuration"] = map[string]any{
-		"sourceType":    constants.AirByteSourceTypeSalesForce,
+		"sourceType":    constants.AirByteSourceTypeZoroCRM,
 		"dc_region":     sourceConfig.DCRegion,
 		"environment":   sourceConfig.Environment,
 		"edition":       sourceConfig.Edition,
@@ -596,7 +723,7 @@ func createMailgunPayload(sourceConfig CreateAirByteSourceConfig) (map[string]an
 	}
 
 	payload["configuration"] = map[string]any{
-		"sourceType":    constants.AirByteSourceTypeSalesForce,
+		"sourceType":    constants.AirByteSourceTypeMailGun,
 		"private_key":   sourceConfig.PrivateKey,
 		"domain_region": sourceConfig.DomainRegion,
 	}
@@ -618,7 +745,7 @@ func createPostmarkPayload(sourceConfig CreateAirByteSourceConfig) (map[string]a
 	}
 
 	payload["configuration"] = map[string]any{
-		"sourceType":               constants.AirByteSourceTypeSalesForce,
+		"sourceType":               constants.AirByteSourceTypePostmarkApp,
 		"X-Postmark-Server-Token":  sourceConfig.ServerToken,
 		"X-Postmark-Account-Token": sourceConfig.AccountToken,
 	}

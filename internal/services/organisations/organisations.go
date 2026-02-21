@@ -114,6 +114,8 @@ func (o *OrganisationService) CreateOrganisationConnection(payload dto.CreateOrg
 
 	}
 
+	fmt.Println(destination)
+
 	// call airbyte provider to create source
 	connectionID, err := o.dataIngestService.CreateOrganisationConnection(payload, source.SourceID, destination.DestinationID)
 	if err != nil {

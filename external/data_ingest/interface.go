@@ -2,6 +2,8 @@ package dataingest
 
 import (
 	"time"
+
+	"github.com/saviganga/flolyt/api/v1/dto"
 )
 
 type AirbyteError struct {
@@ -108,6 +110,9 @@ type CreateAirByteDestinationConfig struct {
 type CreatAirbyteConnectionConfig struct {
 	Name     string `json:"name"`
 	SourceID string `json:"source_id"`
+	Streams   []dto.StreamRequest
+	Prefix    string
+	Namespace string
 }
 
 type DataIngestProvider interface {

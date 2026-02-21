@@ -139,10 +139,19 @@ type DestinationFilter struct {
 	Name            string    `query:"name"`
 }
 
+type StreamRequest struct {
+	Name           string
+	SelectedFields []string
+	Incremental    bool
+}
+
 type CreateOrganisationConnectionPayload struct {
 	OrganisationID string `json:"organisation_id" validate:"required"`
 	SourceType     string `json:"source_type" validate:"required"`
 	Name           string `json:"name" validate:"required"`
+	Streams        []StreamRequest
+	Prefix         string
+	Namespace      string
 }
 
 type TriggerConnectionSyncPayload struct {

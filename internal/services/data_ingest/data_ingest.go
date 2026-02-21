@@ -299,8 +299,11 @@ func (d *DataIngestService) CreateOrganisationConnection(payload dto.CreateOrgan
 
 	var pubErr *appErrors.PublicError
 	connectionConfig := dataIngestProvider.CreatAirbyteConnectionConfig{
-		Name:     payload.Name,
-		SourceID: sourceID,
+		Name:      payload.Name,
+		SourceID:  sourceID,
+		Streams:   payload.Streams,
+		Prefix:    payload.Prefix,
+		Namespace: payload.Namespace,
 	}
 
 	accessToken, err := d.FetchAccessToken()
